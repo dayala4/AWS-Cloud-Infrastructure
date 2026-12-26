@@ -256,7 +256,7 @@ Infrastructure formatting and validation are performed locally and through GitHu
 
 **Deployment status:** Terraform configuration has been validated locally. AWS resources have not been provisioned.
 
-## 8. CI and Automation
+## 8. CI/CD and Automation
 
 ### GitHub Actions
 
@@ -434,7 +434,8 @@ The project emphasizes several practical engineering principles:
 | SNS alarm topic | Configured in Terraform |
 | GitHub Actions CI workflow | Implemented |
 | Local Terraform formatting and validation | Passed |
-| GitHub Actions execution | Pending verification |
+| GitHub Actions execution | Passed |
+| Lambda deployment artifact | Built and uploaded by CI |
 | AWS deployment | Intentionally not performed |
 
 ## 14. Skills Demonstrated
