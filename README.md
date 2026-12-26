@@ -1,321 +1,489 @@
 # AWS Cloud Infrastructure & Software Engineering
 
-**An end-to-end cloud engineering project focused on serverless architecture, backend development, infrastructure automation, security, and operational reliability.**
+A serverless cloud engineering portfolio project demonstrating backend development, AWS infrastructure automation, authentication, security, monitoring, and automated testing.
 
-> **Project Status:** Planning & Architecture  
-> **Primary Focus:** AWS Cloud Engineering | Software Engineering | DevOps  
-> **Application:** Cloud-Based Research Report Service
+**Application:** Cloud Research Report Service
+**Primary Technologies:** AWS, Python, Terraform, GitHub Actions, Supabase JWT, Java
 
 ---
 
 ## 1. Project Overview
 
-This project involves designing, developing, deploying, and maintaining a cloud-based application using Amazon Web Services (AWS).
+This project demonstrates the design and implementation of a secure, serverless backend infrastructure intended to complement an existing Market Intelligence Java application.
 
-The application will accept research requests through an API, process information using backend services, generate structured reports, and securely store the resulting data.
+The AWS backend provides a separate API-processing layer while Supabase remains responsible for authentication and user identity in the existing application.
 
-The project is intended to demonstrate practical engineering experience across the software development lifecycle, including requirements analysis, system architecture, backend implementation, cloud infrastructure, security, automation, testing, and production operations.
+The project focuses on:
 
-Rather than focusing exclusively on deploying cloud resources, the project emphasizes building a functional system in which software components and cloud infrastructure work together.
+- Serverless application architecture.
+- Secure API request processing.
+- Supabase JWT authentication and authorization foundations.
+- AWS IAM and least-privilege permissions.
+- Infrastructure as Code using Terraform.
+- CloudWatch logging and monitoring.
+- Automated testing and GitHub Actions CI.
+- Cost-conscious cloud engineering.
 
+The infrastructure and application code are developed and validated locally. AWS resources have not been deployed.
 
+## 2. Architecture
 
-## 2. Engineering Objectives
+### System Architecture
 
-The project is designed around five core engineering areas:
+```mermaid
+flowchart TD
+    A["Market Intelligence Java Application"]
+    B["Supabase Authentication"]
+    C["Supabase Access Token"]
+    D["Amazon API Gateway"]
+    E["AWS Lambda"]
+    F["Supabase JWKS Endpoint"]
+    G["IAM Execution Role"]
+    H["Amazon CloudWatch"]
+    I["Amazon SNS"]
 
-| Engineering Area | Objectives |
-|---|---|
-| Software Engineering | Modular architecture, backend development, API design, testing |
-| Cloud Engineering | AWS architecture, serverless computing, storage, networking |
-| DevOps | Terraform, Git, GitLab CI/CD, deployment automation |
-| Cloud Security | IAM, least privilege, authentication, secure configuration |
-| Operations | Monitoring, logging, troubleshooting, reliability, documentation |
+    A --> B
+    B --> C
+    A -->|"Authorization: Bearer JWT"| D
+    D --> E
+    E -->|"Verify JWT signature and claims"| F
+    G --> E
+    E --> H
+    D --> H
+    H --> I
+```
 
-## 3. Proposed System Architecture
+### Request Flow
 
-The initial architecture will use the following AWS services:
+1. A user authenticates through the existing Market Intelligence application using Supabase.
+2. The Java application obtains the user's Supabase access token.
+3. The application sends a request to the backend with an Authorization Bearer token.
+4. API Gateway receives the HTTP request and forwards it to Lambda.
+5. Lambda validates the Supabase JWT using the public JWKS endpoint.
+6. The backend verifies the token signature and required claims.
+7. The authenticated user identity is obtained from the verified JWT subject (`sub`).
+8. Lambda validates the request and executes the backend processing logic.
+9. CloudWatch provides logging and monitoring for the infrastructure.
 
-| Component | Technology | Responsibility |
+### Architecture Decisions
+
+The project deliberately avoids unnecessary infrastructure and duplication of existing application responsibilities.
+
+- **Authentication:** Supabase remains the identity provider.
+- **Token verification:** AWS Lambda independently validates Supabase-issued JWTs.
+- **Authorization:** The verified JWT subject is the trusted user identity. Client-supplied user IDs are not trusted.
+- **API design:** The existing request flow is used without introducing an unnecessary report-retrieval endpoint or additional API call.
+- **Data persistence:** Supabase remains responsible for the existing application's user data. This project does not introduce a duplicate database or report-storage system.
+- **Cloud infrastructure:** AWS provides a separate processing and security layer.
+- **Cost:** Infrastructure is developed and validated locally without requiring a paid AWS deployment.
+
+## 3. Technology Stack
+
+| Category | Technology | Purpose |
 |---|---|---|
-| API Layer | Amazon API Gateway | Receive and route application requests |
-| Compute | AWS Lambda | Execute backend processing logic |
-| Storage | Amazon S3 | Store generated research reports |
-| Access Management | AWS IAM | Control service and resource permissions |
-| Monitoring | Amazon CloudWatch | Collect logs, metrics, and operational information |
+| Cloud Platform | Amazon Web Services | Cloud infrastructure |
+| API | Amazon API Gateway HTTP API | HTTP request routing |
+| Compute | AWS Lambda | Serverless backend processing |
+| Identity | Supabase Auth | Existing application authentication |
+| Security | JWT / JWKS / ES256 | Token verification |
+| Access Control | AWS IAM | Service permissions |
+| Monitoring | Amazon CloudWatch | Logs, metrics, and alarms |
+| Notifications | Amazon SNS | Alarm notification configuration |
+| Infrastructure as Code | Terraform | Infrastructure definitions |
+| Backend | Python 3.13 | Lambda application runtime |
+| Testing | pytest | Automated application testing |
+| CI | GitHub Actions | Automated validation |
+| Security Scanning | Gitleaks | Exposed-secret detection |
+| Integration | Java | Existing application integration |
 
-**Proposed request flow:**
+## 4. Backend Development
 
-1. A user submits a research report request.
-2. API Gateway receives the request.
-3. The API validates and forwards the request.
-4. Lambda executes the application logic.
-5. The application generates a structured report.
-6. S3 stores the completed report.
-7. An authorized user retrieves the report.
+The backend is implemented in Python and designed to run as an AWS Lambda function.
 
-The architecture will evolve as implementation requirements, security considerations, and service limitations are evaluated.
+### Request Processing
 
-## 4. Software Engineering
+The application includes:
 
-### Application Architecture
-- Design modular application components with clearly defined responsibilities.
-- Separate business logic from infrastructure-specific functionality.
-- Establish consistent interfaces between application components.
-- Minimize unnecessary dependencies.
-- Design for maintainability and future expansion.
+- HTTP request handling.
+- Authorization header extraction.
+- Bearer token validation.
+- JSON request parsing.
+- Request body size validation.
+- Input validation.
+- Structured success and error responses.
+- Authenticated user identity handling.
 
-### Backend Development
-- Implement backend processing logic.
-- Design REST API endpoints and request/response formats.
-- Validate input data and handle invalid requests.
-- Implement structured error handling.
-- Manage application configuration securely.
+### Request Validation
 
-### Testing and Code Quality
-- Write unit tests for application logic.
-- Perform API and integration testing.
-- Validate error handling and edge cases.
-- Use version control to track changes.
-- Document implementation decisions and known limitations.
+The research request supports:
 
-## 5. AWS Cloud Engineering
-
-### Serverless Architecture
-- Develop AWS Lambda functions for backend processing.
-- Configure execution roles and resource permissions.
-- Evaluate execution time, memory allocation, and performance.
-- Implement appropriate failure handling.
-
-### Cloud Storage
-- Configure Amazon S3 for report storage.
-- Apply restrictive bucket access policies.
-- Organize stored objects and report identifiers.
-- Evaluate data retention, recovery, and protection requirements.
-
-### API Infrastructure
-- Configure Amazon API Gateway.
-- Define endpoints, methods, and request formats.
-- Implement request validation and authorization.
-- Handle application errors and service responses.
-
-### Identity and Access Management
-- Apply least-privilege access principles.
-- Create appropriately scoped IAM roles and policies.
-- Separate application permissions from administrative access.
-- Review resource access and security configurations.
-
-## 6. Infrastructure as Code & DevOps
-
-Infrastructure management will progressively move toward automated, repeatable deployment.
-
-**Planned technologies:**
-
-- **Terraform:** Define and manage AWS infrastructure as code.
-- **Git:** Track source code and infrastructure changes.
-- **GitLab:** Host repositories and manage CI/CD pipelines.
-- **CI/CD:** Automate validation, builds, and deployments.
-
-**Engineering goals:**
-- Maintain version-controlled infrastructure definitions.
-- Automate infrastructure provisioning and updates.
-- Validate changes before deployment.
-- Separate development and production configurations where appropriate.
-- Document deployment procedures and recovery strategies.
-
-## 7. Security & Reliability
-
-Security and reliability will be considered throughout the development lifecycle.
-
-### Security
-- Least-privilege IAM permissions.
-- Secure API authorization.
-- Protected credentials and application configuration.
-- Restricted access to stored reports.
-- Input validation and error handling.
-- Security-conscious logging.
-- Review of infrastructure permissions and configurations.
-
-### Reliability
-- Application and infrastructure logging.
-- Monitoring of execution failures.
-- Error investigation and troubleshooting.
-- Service performance evaluation.
-- Recovery and data protection planning.
-- Documented operational procedures.
-
-## 8. Monitoring & Operational Support
-
-The project will incorporate operational practices used to support deployed cloud applications.
-
-Planned capabilities include:
-
-- AWS CloudWatch logs and metrics.
-- Application error monitoring.
-- Identification of failed requests and executions.
-- Performance and resource utilization analysis.
-- Troubleshooting and root-cause investigation.
-- Operational documentation and standard operating procedures.
-- Maintenance and recovery planning.
-
-## 9. Cost Management
-
-Cost efficiency is a core architectural constraint.
-
-Development will prioritize AWS services and configurations compatible with the available Free Plan and eligible account credits.
-
-Before provisioning resources, service eligibility, pricing, usage limits, and potential charges will be evaluated.
-
-The project will prioritize:
-- Minimal resource allocation.
-- Avoidance of unnecessary infrastructure.
-- Appropriate resource cleanup.
-- Cost-conscious architectural decisions.
-- Verification of resource usage.
-
-No paid upgrade or intentional out-of-pocket spending is planned.
-
-## 10. Testing & Validation Strategy
-
-Testing will cover individual components as well as the complete application.
-
-| Test Category | What It Validates |
+| Field | Validation |
 |---|---|
-| Unit Testing | Individual application functions |
-| API Testing | Requests, responses, and validation |
-| Integration Testing | Communication between AWS services |
-| Security Testing | Permissions and authorization |
-| Failure Testing | Error handling and recovery |
-| Deployment Testing | Infrastructure and application deployment |
-| Data Testing | Report storage and retrieval |
+| `company_ticker` | Must be a non-empty alphabetic string |
+| `report_period` | Must be a positive integer |
+| `include_financials` | Must be a boolean |
 
-Actual test results and identified issues will be documented during implementation.
+Additional validation includes:
 
-## 11. Engineering Documentation
+- Required request body.
+- Valid JSON.
+- Expected request object structure.
+- Maximum request body size of 10 KB.
+- Required authenticated user identity.
 
-The repository will maintain:
+Invalid requests are rejected with appropriate HTTP error responses.
 
-- System architecture diagrams.
-- Infrastructure diagrams.
-- API documentation.
-- Terraform configuration documentation.
-- IAM and security decisions.
-- Deployment instructions.
-- Troubleshooting procedures.
-- Testing results.
-- Standard operating procedures.
-- Technical decision records.
+## 5. Authentication and Security
 
-Significant engineering decisions will document the problem, alternatives considered, selected solution, reasoning, trade-offs, and cost implications.
+### Supabase JWT Verification
 
-## 12. Development Roadmap
+Supabase remains the authentication provider for Market Intelligence.
 
-| Phase | Deliverable | Status |
-|---|---|---|
-| 1 | Requirements gathering and architecture | In Progress |
-| 2 | AWS account and security preparation | In Progress |
-| 3 | Initial Lambda implementation | Planned |
-| 4 | S3 storage integration | Planned |
-| 5 | API Gateway integration | Planned |
-| 6 | Authentication and authorization | Planned |
-| 7 | Java application integration | Planned |
-| 8 | Terraform infrastructure automation | Planned |
-| 9 | GitLab CI/CD pipeline | Planned |
-| 10 | Monitoring, testing, and troubleshooting | Planned |
-| 11 | Documentation and final evaluation | Planned |
+The Python backend verifies access tokens independently rather than introducing another authentication system.
 
-## 13. Skills Demonstrated
+Implemented security checks include:
 
-The completed project aims to demonstrate practical experience with:
+- JWT signature verification using Supabase's public JWKS endpoint.
+- ES256 asymmetric signature validation.
+- Issuer validation.
+- Audience validation.
+- Expiration validation.
+- Required subject claim validation.
+- Bearer token authentication.
+- Handling of invalid and expired tokens.
+- Handling of authentication service availability failures.
 
-**Software Engineering**
-- Java and backend development.
-- Object-oriented programming.
-- API design and integration.
-- Modular application architecture.
-- Automated testing and debugging.
+The authenticated user ID is extracted from the verified JWT subject (`sub`).
+
+### Authorization Foundations
+
+The backend includes user identity and resource ownership checks.
+
+Authorization decisions should rely on authenticated identity and trusted resource ownership information, rather than user IDs supplied by clients.
+
+### AWS IAM
+
+Terraform defines a dedicated Lambda execution role.
+
+Security configuration includes:
+
+- Restricted Lambda service trust policy.
+- Source-account condition in the role trust policy.
+- Scoped CloudWatch logging permissions.
+- No broad administrative permissions for the Lambda execution role.
+- Separation of application identity verification from AWS service permissions.
+
+The execution role is designed around least-privilege access.
+
+## 6. AWS Infrastructure
+
+Infrastructure is defined using Terraform.
+
+### Amazon API Gateway
+
+The HTTP API configuration includes:
+
+- HTTP API definition.
+- Lambda proxy integration.
+- `POST /reports` route.
+- Default stage configuration.
+- Lambda invocation permissions.
+- Request throttling.
+- Structured access logging.
+
+Configured throttling:
+
+| Setting | Value |
+|---|---:|
+| Rate limit | 5 requests per second |
+| Burst limit | 10 requests |
+
+Lambda performs Supabase JWT verification. API Gateway does not introduce a separate authentication provider.
+
+### AWS Lambda
+
+The Lambda configuration defines:
+
+- Python 3.13 runtime.
+- Dedicated IAM execution role.
+- Application handler.
+- 256 MB memory allocation.
+- 10-second execution timeout.
+- Deployment package configuration.
+
+### Amazon CloudWatch
+
+CloudWatch infrastructure includes:
+
+- Lambda log group.
+- API Gateway access log group.
+- Seven-day log retention.
+- Lambda error metric alarm.
+- API Gateway 5xx error alarm.
+
+### Amazon SNS
+
+Terraform defines an SNS topic connected to the CloudWatch alarm actions.
+
+No email or phone-number subscriptions are configured.
+
+## 7. Infrastructure as Code
+
+Terraform is used to define the AWS infrastructure in version-controlled configuration files.
+
+Current infrastructure files:
+
+```text
+terraform/
+├── .terraform.lock.hcl
+├── providers.tf
+├── api_gateway.tf
+├── iam.tf
+└── lambda.tf
+```
+
+Terraform is used to:
+
+- Define AWS infrastructure resources.
+- Configure IAM roles and policies.
+- Define API Gateway integrations.
+- Configure Lambda execution.
+- Define monitoring and alert resources.
+- Validate infrastructure configuration.
+- Maintain consistent provider dependencies.
+
+Infrastructure formatting and validation are performed locally and through GitHub Actions.
+
+**Deployment status:** Terraform configuration has been validated locally. AWS resources have not been provisioned.
+
+## 8. CI and Automation
+
+### GitHub Actions
+
+The repository includes an automated GitHub Actions workflow:
+
+```text
+.github/
+└── workflows/
+    └── ci.yml
+```
+
+The workflow is configured to run on pushes and pull requests targeting the `master` and `main` branches.
+
+### Automated Pipeline
+
+The workflow performs the following steps:
+
+1. Checks out the repository.
+2. Scans for exposed secrets using Gitleaks.
+3. Sets up Python 3.13.
+4. Installs application dependencies.
+5. Runs automated Python tests.
+6. Sets up Terraform.
+7. Checks Terraform formatting.
+8. Initializes Terraform without configuring an AWS backend.
+9. Validates Terraform configuration.
+
+### CI Security
+
+The workflow uses restricted repository permissions:
+
+```yaml
+permissions:
+  contents: read
+```
+
+This follows the principle of granting automation only the permissions it needs.
+
+### Deployment Scope
+
+The current workflow provides Continuous Integration (CI), including automated testing, security scanning, and infrastructure validation.
+
+Automatic AWS deployment is intentionally excluded to avoid unnecessary cloud spending.
+
+## 9. Testing and Validation
+
+The Python backend includes automated tests covering application behavior, authentication, and error handling.
+
+### Test Coverage
+
+| Area | Test Scenarios |
+|---|---|
+| Request validation | Missing and invalid request fields |
+| Ticker validation | Empty and invalid ticker values |
+| Period validation | Invalid and non-positive periods |
+| Authentication | Missing and invalid tokens |
+| JWT verification | Invalid signatures and expired tokens |
+| JWT claims | Incorrect issuer, audience, and missing subject |
+| Authentication failures | JWKS service unavailable |
+| Authorization | User identity and ownership checks |
+| HTTP handling | Success and error responses |
+
+### Latest Local Verification
+
+| Validation | Result |
+|---|---|
+| Python automated tests | 44 passed |
+| Terraform formatting check | Passed |
+| Terraform validation | Passed |
+| Local Java–Python authentication integration | Successful |
+
+Run the Python tests:
+
+```powershell
+python -m pytest -v
+```
+
+Check Terraform formatting:
+
+```powershell
+terraform -chdir=terraform fmt -check -recursive
+```
+
+Validate Terraform:
+
+```powershell
+terraform -chdir=terraform init -backend=false
+terraform -chdir=terraform validate
+```
+
+These checks validate application code and infrastructure configuration locally. They do not verify a live AWS deployment.
+
+## 10. Java–Python Integration
+
+The existing Market Intelligence Java application was used to verify the authentication integration.
+
+### Verified Flow
+
+1. The user authenticates through Supabase in the Java application.
+2. Java obtains the active Supabase access token.
+3. Java sends the token through an HTTP Authorization Bearer header.
+4. A local Python HTTP server receives the request.
+5. Python verifies the JWT using Supabase's public signing keys.
+6. The authenticated Supabase user ID is returned to Java.
+
+### Integration Result
+
+- HTTP response: `200 OK`
+- Authentication: Successful
+- Authenticated user identity: Matched the logged-in Java application's Supabase user ID.
+
+This integration was verified locally using an actual Supabase access token.
+
+AWS deployment and production API integration have not been performed.
+
+## 11. Repository Structure
+
+```text
+AWS-Cloud-Infrastructure/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── src/
+│   ├── lambda_function/
+│   │   └── main.py
+│   │
+│   ├── security/
+│   │   └── jwt_validator.py
+│   │
+│   └── tests/
+│       ├── test_jwt_validator.py
+│       └── test_main.py
+│
+├── terraform/
+│   ├── .terraform.lock.hcl
+│   ├── providers.tf
+│   ├── api_gateway.tf
+│   ├── iam.tf
+│   └── lambda.tf
+│
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## 12. Engineering Principles
+
+The project emphasizes several practical engineering principles:
+
+- **Least privilege:** AWS permissions are restricted to the required service operations.
+- **Separation of responsibilities:** Supabase handles identity while AWS provides backend processing infrastructure.
+- **Security by design:** Authentication and request validation are performed before processing.
+- **Infrastructure as Code:** Cloud infrastructure is defined using Terraform.
+- **Automated quality checks:** GitHub Actions validates application code and infrastructure changes.
+- **Cost awareness:** Infrastructure is designed and validated without requiring paid AWS deployment.
+- **Maintainability:** Application logic, security validation, testing, and infrastructure are separated into distinct components.
+- **Simplicity:** Avoid unnecessary endpoints, databases, services, and application changes.
+
+## 13. Current Project Status
+
+| Component | Status |
+|---|---|
+| Python backend implementation | Complete |
+| Request validation | Complete |
+| Supabase JWT verification | Complete |
+| Authorization foundations | Complete |
+| Automated Python tests | Complete — 44 passing |
+| Local Java–Python integration | Verified |
+| Terraform infrastructure definitions | Complete |
+| IAM least-privilege configuration | Implemented |
+| API Gateway configuration | Implemented |
+| CloudWatch logging and alarms | Configured in Terraform |
+| SNS alarm topic | Configured in Terraform |
+| GitHub Actions CI workflow | Implemented |
+| Local Terraform formatting and validation | Passed |
+| GitHub Actions execution | Pending verification |
+| AWS deployment | Intentionally not performed |
+
+## 14. Skills Demonstrated
 
 **Cloud Engineering**
-- AWS Lambda.
-- Amazon API Gateway.
-- Amazon S3.
-- AWS IAM.
-- Amazon CloudWatch.
-- Serverless application architecture.
+- AWS Lambda
+- Amazon API Gateway
+- AWS IAM
+- Amazon CloudWatch
+- Amazon SNS
+- Serverless architecture
 
-**DevOps & Infrastructure**
-- Terraform.
-- Git and GitLab.
-- CI/CD pipelines.
-- Infrastructure as Code.
-- Deployment automation.
+**Software Engineering**
+- Python
+- Java integration
+- HTTP APIs
+- JSON request processing
+- Error handling
+- Modular application design
 
-**Security & Operations**
-- Identity and access management.
-- Least-privilege security.
-- Application monitoring.
-- Logging and troubleshooting.
-- Reliability and recovery planning.
+**Security**
+- JWT authentication
+- JWKS public-key verification
+- ES256 signature validation
+- Authorization and resource ownership
+- IAM least privilege
+- Gitleaks secret scanning
+
+**DevOps and Automation**
+- Terraform
+- Infrastructure as Code
+- Git and GitHub
+- GitHub Actions
+- Continuous Integration
+- Automated testing
+- Infrastructure validation
+
+## 15. Project Outcome
+
+This project demonstrates the development of a security-focused serverless backend and its supporting cloud infrastructure definitions.
+
+It brings together backend engineering, authentication, cloud architecture, infrastructure automation, automated testing, and operational monitoring.
+
+The implementation has been tested and validated locally, including a successful Java–Python Supabase authentication integration.
+
+The project is maintained as a cost-conscious engineering portfolio. Live AWS deployment is outside its current scope.
 
 ---
 
-## Customer Requirements & Use Cases
-
-### Target User
-
-The intended user is an individual or application that requires a reliable service for generating, storing, and retrieving structured company research reports.
-
-### Problem
-
-Users need a consistent way to request research reports and access previously generated results without managing the underlying processing infrastructure or storage systems.
-
-The service must provide a reliable interface for submitting requests, processing information, storing results, and retrieving reports securely.
-
-### Primary Use Cases
-
-| ID | Use Case | Expected Outcome |
-|---|---|---|
-| UC-01 | Submit a report request | The service accepts a valid company ticker. |
-| UC-02 | Validate a request | Invalid or incomplete requests are rejected. |
-| UC-03 | Process a request | Backend logic processes the submitted information. |
-| UC-04 | Generate a report | The service produces a structured report. |
-| UC-05 | Store a report | The completed report is saved in cloud storage. |
-| UC-06 | Retrieve a report | An authorized user can access a previously generated report. |
-| UC-07 | Handle failures | Errors are handled without exposing sensitive information. |
-| UC-08 | Monitor activity | Application activity and failures can be investigated. |
-
-### Acceptance Criteria
-
-The project will be considered functionally successful when:
-
-- Valid requests can be submitted through the API.
-- Invalid requests are rejected with appropriate responses.
-- Backend processing produces the expected report format.
-- Reports are successfully stored in cloud storage.
-- Authorized users can retrieve their reports.
-- Unauthorized users cannot access another user's reports.
-- Failures are logged and can be investigated.
-- The application can be deployed using documented procedures.
-
-### Engineering Constraints
-
-- AWS Free Plan and eligible credits are the initial spending constraints.
-- The architecture must avoid unnecessary infrastructure.
-- Application components should be modular and maintainable.
-- Security must be incorporated into the design.
-- Deployment and configuration should become repeatable through automation.
-- Existing Market Intelligence functionality must remain intact during integration.
-
-## 14. Project Outcome
-
-The intended outcome is a functional, documented, and maintainable cloud application that demonstrates the ability to:
-
-- Translate requirements into technical solutions.
-- Design and implement application architecture.
-- Integrate software with cloud infrastructure.
-- Automate infrastructure and deployment processes.
-- Apply security and cost-management principles.
-- Test, monitor, and troubleshoot deployed systems.
-- Document technical decisions and operational procedures.
-
-This project serves as a practical demonstration of software engineering and cloud engineering capabilities across the application lifecycle.
+**Project:** AWS Cloud Infrastructure & Software Engineering
+**Application:** Cloud Research Report Service
+**Primary Focus:** Cloud Engineering | Backend Security | Infrastructure as Code | DevOps
